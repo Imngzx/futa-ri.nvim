@@ -7,6 +7,8 @@ Zero-dependency auto-pairs + surround + tabout for Neovim. **~450 LOC**, no tree
 > [!TIP]
 > This plugin is the exact same autopair feature used in [Stellar:Vim](https://github.com/Imngzx/stellar-vim/tree/nvim-native/lua/custom/autopairs)
 
+<https://github.com/user-attachments/assets/4ff5402c-357a-4755-872b-15e74f31ce63>
+
 ## Features
 
 | Feature | Keys | Description |
