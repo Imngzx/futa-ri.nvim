@@ -6,9 +6,6 @@ local str_sub = string.sub
 local str_byte = string.byte
 local get_line = api.nvim_get_current_line
 local get_cursor = api.nvim_win_get_cursor
-local set_text = api.nvim_buf_set_text
-local schedule = vim.schedule
-local EMPTY_TEXT = { '' }
 local spec = require('futari.spec')
 
 local open_pairs = spec.open_pairs
@@ -45,13 +42,6 @@ local function get_context(mode)
   end
   return str_sub(line, col, col), str_sub(line, col + 1, col + 1), line, col
 end
-local function delete_insert_pair(col, width)
-  local row = get_cursor(0)[1] - 1
-  schedule(function()
-    set_text(0, row, col - width, row, col + width, EMPTY_TEXT)
-  end)
-  return ''
-end
 
 local function make_bs_handler(_, mode)
   local triple_quotes = { ['"'] = '"""', ["'"] = "'''", ['`'] = '```' }
@@ -66,9 +56,6 @@ local function make_bs_handler(_, mode)
         and str_sub(line, col - 2, col) == t_quote
         and str_sub(line, col + 1, col + 3) == t_quote
 
-      if mode == 'i' then
-        return delete_insert_pair(col, is_triple and 3 or 1)
-      end
       if is_triple then return '<BS><BS><BS><Del><Del><Del>' end
       return '<BS><Del>'
     end
@@ -87,9 +74,13 @@ local function make_cr_handler(_, mode)
 end
 
 -- <C-g>U keeps the cursor move inside the same insert, so `.` repeats the
--- whole pair; it only exists in insert mode.
+-- whole pair and multicursor cascades it; it only exists in insert mode.
 local function left_key(mode)
   return mode == 'i' and '<C-g>U<Left>' or '<Left>'
+end
+
+local function right_key(mode)
+  return mode == 'i' and '<C-g>U<Right>' or '<Right>'
 end
 
 local function make_open_handler(key, mode)
@@ -103,9 +94,11 @@ local function make_open_handler(key, mode)
 end
 
 local function make_close_handler(key, mode)
+  local right = right_key(mode)
+
   return function()
     local _, next_char = get_context(mode)
-    if next_char == key then return '<Right>' end
+    if next_char == key then return right end
     return key
   end
 end
@@ -113,13 +106,14 @@ end
 local function make_quote_handler(key, mode)
   local double_key = key .. key
   local left = left_key(mode)
+  local right = right_key(mode)
   local insert_str = double_key .. left
   local triple_insert_str = double_key .. double_key .. left .. left .. left
 
   return function()
     local prev_char, next_char, line, col = get_context(mode)
 
-    if next_char == key then return '<Right>' end
+    if next_char == key then return right end
     if is_alphanumeric(prev_char) or is_alphanumeric(next_char) then return key end
 
     if col >= 2 and str_sub(line, col - 1, col) == double_key then
