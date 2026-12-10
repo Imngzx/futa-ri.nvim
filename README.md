@@ -28,19 +28,19 @@ Zero-dependency auto-pairs + surround + tabout for Neovim. **~450 LOC**, no tree
 ```lua
 {
   'Imngzx/futa-ri.nvim',
-  event = 'InsertEnter',
+  event = 'VeryLazy',
 }
 ```
 
-Auto-initializes on first `InsertEnter`. No `setup()` call required.
+Surround initializes immediately; pairs & tabout initialize on first `InsertEnter`. No `setup()` call required.
 
 ### 🔊[resonance.nvim](https://github.com/Imgnzx/resonance.nvim)
 
 ```lua
--- Load on InsertEnter via resonance
+-- Load on VeryLazy via resonance
 require('resonance').load({
   'https://github.com/Imngzx/futa-ri.nvim',
-  event = 'InsertEnter',
+  event = 'VeryLazy',
 })
 ```
 

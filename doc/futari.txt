@@ -18,11 +18,12 @@ INSTALLATION                                          *futari-installation*
 Using lazy.nvim:
 
     {
-      'yourname/futari.nvim',
-      event = 'InsertEnter',
+      'Imngzx/futa-ri.nvim',
+      event = 'VeryLazy',
     }
 
-The plugin auto-initializes on first InsertEnter. No config call needed.
+Surround initializes immediately; pairs & tabout initialize on first
+InsertEnter. No config call needed.
 
 ==============================================================================
 AUTO-PAIRS                                            *futari-pairs*
