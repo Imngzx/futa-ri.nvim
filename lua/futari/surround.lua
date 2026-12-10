@@ -7,14 +7,23 @@ local math_min = math.min
 local spec = require('futari.spec')
 
 local surrounds = spec.surrounds
-local ESC_KEY = api.nvim_replace_termcodes('<Esc>', true, false, true)
 local TITLE = 'futari-pairs'
+local has_cascading = fn.exists('v:cascading') == 1
+
+local function is_cascading()
+  return has_cascading and vim.v.cascading
+end
 
 --- Ask user safely
 local function get_char(prompt)
-  api.nvim_echo({ { prompt, 'Question' } }, false)
+  local cascading = is_cascading()
+  if not cascading then
+    api.nvim_echo({ { prompt, 'Question' } }, false)
+  end
   local ok, char = pcall(fn.getcharstr)
-  api.nvim_echo({ { '', 'Normal' } }, false)
+  if not cascading then
+    api.nvim_echo({ { '', 'Normal' } }, false)
+  end
   if not ok or char == '\27' or char == '\r' or char == '' then return nil end
   return char
 end
@@ -88,37 +97,33 @@ local function safe_set_text(s_row, s_col, e_row, e_col, l_char, r_char)
   api.nvim_buf_set_text(0, s_row, s_col, s_row, s_col, { l_char })
 end
 
-local function apply_visual_surround(l_char, r_char)
-  local s_row, s_col = fn.line('v') - 1, fn.col('v') - 1
-  local e_row, e_col = fn.line('.') - 1, fn.col('.') - 1
-
-  if s_row > e_row or (s_row == e_row and s_col > e_col) then
-    s_row, e_row, s_col, e_col = e_row, s_row, e_col, s_col
-  end
-
-  api.nvim_feedkeys(ESC_KEY, 'n', false)
-
-  vim.schedule(function()
+local function set_surround_opfunc(l_char, r_char)
+  vim.o.operatorfunc = function(mode)
+    local s_pos, e_pos = api.nvim_buf_get_mark(0, '['), api.nvim_buf_get_mark(0, ']')
+    local s_row, s_col = s_pos[1] - 1, s_pos[2]
+    local e_row, e_col = e_pos[1] - 1, e_pos[2]
+    if mode == 'line' then
+      s_col = 0
+      e_col = #(api.nvim_buf_get_lines(0, e_row, e_row + 1, false)[1] or '')
+    end
     safe_set_text(s_row, s_col, e_row, e_col, l_char, r_char)
-  end)
+  end
 end
 
 function M.add_normal()
   local char = get_char('Surround with: ')
   if not char then return '<Esc>' end
-  vim.o.operatorfunc = function()
-    local pair = surrounds[char] or { char, char }
-    local s_pos, e_pos = api.nvim_buf_get_mark(0, '['), api.nvim_buf_get_mark(0, ']')
-    safe_set_text(s_pos[1] - 1, s_pos[2], e_pos[1] - 1, e_pos[2], pair[1], pair[2])
-  end
+  local pair = surrounds[char] or { char, char }
+  set_surround_opfunc(pair[1], pair[2])
   return 'g@'
 end
 
 function M.add_visual_interactive()
   local char = get_char('Surround with: ')
-  if not char then return end
+  if not char then return '<Esc>' end
   local pair = surrounds[char] or { char, char }
-  apply_visual_surround(pair[1], pair[2])
+  set_surround_opfunc(pair[1], pair[2])
+  return 'g@'
 end
 
 function M.delete()
@@ -126,8 +131,10 @@ function M.delete()
   if not char then return end
   local l_pos, r_pos = find_surround(char)
   if not l_pos or not r_pos then
-    return vim.notify('Surround not found', vim.log.levels.WARN,
-      { title = TITLE })
+    if not is_cascading() then
+      vim.notify('Surround not found', vim.log.levels.WARN, { title = TITLE })
+    end
+    return
   end
 
   local row = api.nvim_win_get_cursor(0)[1] - 1
@@ -145,8 +152,10 @@ function M.replace()
 
   local l_pos, r_pos = find_surround(old_char)
   if not l_pos or not r_pos then
-    return vim.notify('Surround not found', vim.log.levels.WARN,
-      { title = TITLE })
+    if not is_cascading() then
+      vim.notify('Surround not found', vim.log.levels.WARN, { title = TITLE })
+    end
+    return
   end
 
   local row = api.nvim_win_get_cursor(0)[1] - 1
@@ -161,7 +170,8 @@ local function make_visual_handler(char)
   local pair = surrounds[char]
   local l_char, r_char = pair[1], pair[2]
   return function()
-    apply_visual_surround(l_char, r_char)
+    set_surround_opfunc(l_char, r_char)
+    return 'g@'
   end
 end
 
@@ -169,7 +179,7 @@ function M.setup()
   vim.keymap.set('n', 'sa', M.add_normal,
     { expr = true, silent = true, desc = 'Add surround (Motion)' })
   vim.keymap.set('x', 'sa', M.add_visual_interactive,
-    { silent = true, desc = 'Add surround (Visual)' })
+    { expr = true, silent = true, desc = 'Add surround (Visual)' })
   vim.keymap.set('n', 'sd', M.delete, { silent = true, desc = 'Delete surround' })
   vim.keymap.set('n', 'sr', M.replace, { silent = true, desc = 'Replace surround' })
 
@@ -177,7 +187,7 @@ function M.setup()
   for i = 1, #visual_auto_pairs do
     local char = visual_auto_pairs[i]
     vim.keymap.set('x', char, make_visual_handler(char),
-      { silent = true, desc = 'VSCode Wrap ' .. char })
+      { expr = true, silent = true, desc = 'VSCode Wrap ' .. char })
   end
 end
 
