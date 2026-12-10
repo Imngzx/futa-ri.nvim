@@ -19,6 +19,7 @@ Zero-dependency auto-pairs + surround + tabout for Neovim. **~450 LOC**, no tree
 | **Surround** | `sa`/`sd`/`sr` | Add/delete/replace surrounds |
 | **Visual wrap** | `v` + your direction + `pairs` | Quick-wrap selection with `([{"'` |
 | **Tabout** | `<Tab>`/`<S-Tab>` | Jump out of `)]}>"'` / back to `([{<` |
+| **Multicursor** | `Q` / `zq` (Neovim 0.13+) | Cascades auto-pairs, surround, and tabout across cursors |
 
 ## 📥Installation
 
@@ -90,9 +91,10 @@ require('futari').setup({
 
 ## Limitations (by Design)
 
-- Surround operates on current line only
+- Surround `sd`/`sr` operate on current line only
 - No treesitter context (pairs in strings/comments)
-- No dot-repeat for `sa`/`sd`/`sr`
+- No dot-repeat for `sd`/`sr`
+- Insert-mode multicursor `<Tab>`/`<S-Tab>` replays the primary cursor's step count (single-step tabout works across any line length)
 - Keymaps not configurable
 
 ## License

@@ -81,6 +81,18 @@ Behavior:
   - No-op if no valid pair ahead/behind
 
 ==============================================================================
+MULTICURSOR                                           *futari-multicursor*
+
+Works with Neovim 0.13+ built-in |multicursor| (`Q`, `zq`):
+  - Auto-pairs: pair insertion, closing-pair skip, `<BS>`, and `<CR>` cascade
+    across all cursors with atomic undo.
+  - Surround: `sa`, visual `sa`, visual wrap (( [ { " ' `), `sd`, and `sr`
+    replay at every cursor (prompts/warnings are suppressed during cascade).
+  - Tabout: `<Tab>` and `<S-Tab>` return insert-mode arrow keystrokes so
+    movement cascades across cursors. Single-step tabout works regardless of
+    line length; multi-character jumps replay the primary cursor's step count.
+
+==============================================================================
 CONFIGURATION                                         *futari-configuration*
 
 Optional. Call in your config if you want to customize:
@@ -103,9 +115,9 @@ DESIGN PHILOSOPHY                                     *futari-design*
 - Opinionated defaults: No decision fatigue
 
 Known limitations (by design):
-  - Surround works on current line only
+  - Surround `sd`/`sr` work on current line only
   - No treesitter-aware pairing (skip in strings/comments)
-  - No dot-repeat for surround operations
+  - No dot-repeat for `sd`/`sr`
   - Hardcoded keymaps (sa/sd/sr, Tab/S-Tab)
 
 ==============================================================================
