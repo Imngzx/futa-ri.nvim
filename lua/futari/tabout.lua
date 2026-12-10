@@ -3,12 +3,12 @@ local M = {}
 local api = vim.api
 local fn = vim.fn
 local str_byte = string.byte
+local str_sub = string.sub
+local str_rep = string.rep
 local get_line = api.nvim_get_current_line
 local get_cursor = api.nvim_win_get_cursor
-local set_cursor = api.nvim_win_set_cursor
 local pumvisible = fn.pumvisible
-local replace_termcodes = api.nvim_replace_termcodes
-local feedkeys = api.nvim_feedkeys
+local strchars = fn.strchars
 local tabout_pairs = require('futari.spec').tabout_pairs
 
 local open_to_close = {}
@@ -21,7 +21,8 @@ end
 
 local TAB = '<Tab>'
 local SHIFT_TAB = '<S-Tab>'
-local RIGHT = '<Right>'
+local RIGHT = '<C-g>U<Right>'
+local LEFT = '<C-g>U<Left>'
 
 local function find_close(line, open_pos, open_byte, close_byte)
   if open_byte == close_byte then
@@ -94,36 +95,25 @@ function M.tabout()
   if pumvisible() ~= 0 then return TAB end
 
   local line = get_line()
-  local cursor = get_cursor(0)
-  local row, col = cursor[1], cursor[2]
+  local col = get_cursor(0)[2]
   local target_col = get_tabout_col(line, col)
   if not target_col then return TAB end
   if target_col == col + 1 then return RIGHT end
 
-  set_cursor(0, { row, target_col })
-  return ''
-end
-
-local function fallback_shift_tab()
-  feedkeys(replace_termcodes(SHIFT_TAB, true, true, true), 'n', false)
+  local steps = strchars(str_sub(line, col + 1, target_col))
+  return steps > 0 and str_rep(RIGHT, steps) or ''
 end
 
 function M.tabout_back()
-  if pumvisible() ~= 0 then
-    fallback_shift_tab()
-    return false
-  end
+  if pumvisible() ~= 0 then return SHIFT_TAB end
 
   local line = get_line()
-  local cursor = get_cursor(0)
-  local target_col = get_tabout_back_col(line, cursor[2])
-  if not target_col then
-    fallback_shift_tab()
-    return false
-  end
+  local col = get_cursor(0)[2]
+  local target_col = get_tabout_back_col(line, col)
+  if not target_col then return SHIFT_TAB end
 
-  set_cursor(0, { cursor[1], target_col })
-  return true
+  local steps = strchars(str_sub(line, target_col + 1, col))
+  return steps > 0 and str_rep(LEFT, steps) or ''
 end
 
 function M.setup()
@@ -135,10 +125,9 @@ function M.setup()
   vim.keymap.set('i', '<Tab>', M.tabout, vim.tbl_extend('force', keymap_opts, {
     desc = 'Tab out of pair',
   }))
-  vim.keymap.set('i', '<S-Tab>', M.tabout_back, {
-    silent = true,
+  vim.keymap.set('i', '<S-Tab>', M.tabout_back, vim.tbl_extend('force', keymap_opts, {
     desc = 'Tab backwards out of pair',
-  })
+  }))
 end
 
 return M
